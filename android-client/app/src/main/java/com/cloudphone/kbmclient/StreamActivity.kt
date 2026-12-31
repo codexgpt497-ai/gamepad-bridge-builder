@@ -418,7 +418,10 @@ class StreamActivity : AppCompatActivity(), SurfaceHolder.Callback {
         surfaceReady = true
         videoClient?.release()
         videoClient = VideoDecoderClient(
-            wsUrl = config.videoWsUrl(audio = true),
+            videoWsUrlNoAudio = config.videoWsUrl(audio = false),
+            audioWsUrl = config.audioWsUrl(),
+            fallbackVideoWsUrl = config.videoWsUrl(audio = true),
+            targetFps = config.preset.fps,
             httpClient = httpClient,
             surface = holder.surface,
             audioPlayer = audioPlayer,

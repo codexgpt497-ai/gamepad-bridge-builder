@@ -32,6 +32,7 @@ data class BridgeConfig(
     fun profilesUrl(): String = "$httpBaseUrl/profiles?token=${Uri.encode(token)}"
     fun switchProfileUrl(): String = "$httpBaseUrl/switch-profile?token=${Uri.encode(token)}"
     fun controlWsUrl(): String = "$wsBaseUrl/ws?token=${Uri.encode(token)}"
+    fun audioWsUrl(): String = "$wsBaseUrl/audio?token=${Uri.encode(token)}"
     fun videoWsUrl(audio: Boolean = true): String =
         "$wsBaseUrl/video?token=${Uri.encode(token)}" +
             "&max_size=${preset.maxSize}&fps=${preset.fps}&bitrate=${preset.bitrate}" +

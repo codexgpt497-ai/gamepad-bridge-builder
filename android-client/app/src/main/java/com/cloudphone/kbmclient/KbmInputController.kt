@@ -94,6 +94,7 @@ class KbmInputController(
     private var pendingCamDx = 0f
     private var pendingCamDy = 0f
     private var cursorDirty = false
+    private var lastCursorSentMs = 0L
     private var pendingScrollDelta = 0f
     private var pendingHScrollDelta = 0f
     private var lastScrollSentMs = 0L
@@ -269,6 +270,9 @@ class KbmInputController(
             )
         }
         if (sendCursor) {
+            synchronized(deltaLock) {
+                lastCursorSentMs = now
+            }
             sendCursorMoveNow(cx, cy)
         }
         if (scrollToSend != 0f || hScrollToSend != 0f) {
@@ -517,15 +521,31 @@ class KbmInputController(
         if (currentMode == MODE_FREE_CURSOR) {
             val nx: Float
             val ny: Float
+            val sendImmediate: Boolean
+            val now = SystemClock.elapsedRealtime()
             synchronized(deltaLock) {
                 cursorNormX = (cursorNormX + dx / BASE_VIDEO_W).coerceIn(0f, 1f)
                 cursorNormY = (cursorNormY + dy / BASE_VIDEO_H).coerceIn(0f, 1f)
                 nx = cursorNormX
                 ny = cursorNormY
-                cursorDirty = true
+                if (!cursorDirty && now - lastCursorSentMs >= FLUSH_INTERVAL_MS) {
+                    // Leading-edge flush: first move after idle leaves immediately (0ms extra wait)
+                    lastCursorSentMs = now
+                    cursorDirty = false
+                    sendImmediate = true
+                } else {
+                    cursorDirty = true
+                    sendImmediate = false
+                }
             }
             // Instant 0ms local arrow update on phone display
             onLocalCursorUpdate(nx, ny, true)
+            if (sendImmediate && !scheduler.isShutdown) {
+                try {
+                    scheduler.execute { sendCursorMoveNow(nx, ny) }
+                } catch (_: Throwable) {
+                }
+            }
         } else {
             synchronized(deltaLock) {
                 pendingCamDx += dx
